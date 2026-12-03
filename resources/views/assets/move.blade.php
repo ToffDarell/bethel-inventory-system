@@ -85,6 +85,26 @@
                         <p class="text-xs text-slate-500 mt-1">If the department is changed, the asset number will automatically renumber and prompt tag reprint.</p>
                     </div>
 
+                    <div>
+                        <label for="move_section_id" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                            Section
+                        </label>
+                        <select id="move_section_id"
+                                name="section_id"
+                                class="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg shadow-2xs focus:outline-none focus:border-slate-900 transition-colors">
+                            <option value="">-- Optional / No Section --</option>
+                            @foreach ($sectionOptions ?? [] as $sec)
+                                <option value="{{ $sec->id }}"
+                                        data-department-id="{{ $sec->department_id }}"
+                                        data-code="{{ $sec->code }}"
+                                        {{ old('section_id', $asset->section_id) == $sec->id ? 'selected' : '' }}>
+                                    {{ $sec->name }} ({{ $sec->code }})
+                                </option>
+                            @endforeach
+                        </select>
+                        <p class="text-xs text-slate-500 mt-1">Updates to the sections of the selected department (leave blank if no specific section).</p>
+                    </div>
+
                     @if (!app(\App\Services\AssetNumberService::class)->matchesPattern($asset->asset_no, $asset->departmentRelation) && auth()->user()?->isAdmin())
                         <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-2">
                             <div class="font-semibold text-slate-800">Legacy / Paper Tag Number Detected</div>
@@ -137,6 +157,7 @@
             document.addEventListener('DOMContentLoaded', function () {
                 const form = document.getElementById('move-asset-form');
                 const select = document.getElementById('move_department_id');
+                const sectionSelect = document.getElementById('move_section_id');
                 const modal = document.getElementById('dept-change-confirm-modal');
                 const oldNoSpan = document.getElementById('dept-modal-old-no');
                 const newNoSpan = document.getElementById('dept-modal-new-no');
@@ -153,6 +174,51 @@
                 const reassignEnabled = {{ \App\Models\Setting::get('reassign_number_on_dept_change', '1') === '1' ? 'true' : 'false' }};
 
                 if (!form || !select || !modal) return;
+
+                const masterSections = sectionSelect
+                    ? Array.from(sectionSelect.options)
+                        .filter(opt => opt.value !== '')
+                        .map(opt => ({
+                            value: opt.value,
+                            text: opt.text,
+                            departmentId: opt.getAttribute('data-department-id') || '',
+                            initiallySelected: opt.defaultSelected
+                        }))
+                    : [];
+
+                function rebuildMoveSections(preserveSelection) {
+                    if (!sectionSelect) return;
+                    const deptId = select.value ? String(select.value) : '';
+                    const desiredValue = preserveSelection
+                        ? (sectionSelect.value || (masterSections.find(s => s.initiallySelected && String(s.departmentId) === deptId)?.value || ''))
+                        : '';
+
+                    while (sectionSelect.options.length > 0) {
+                        sectionSelect.remove(0);
+                    }
+
+                    const matching = deptId ? masterSections.filter(s => String(s.departmentId) === deptId) : [];
+                    const placeholder = document.createElement('option');
+                    placeholder.value = '';
+                    placeholder.textContent = matching.length > 0 ? '-- Optional / No Section --' : '-- No sections for this department --';
+                    sectionSelect.appendChild(placeholder);
+
+                    matching.forEach(s => {
+                        const opt = document.createElement('option');
+                        opt.value = s.value;
+                        opt.textContent = s.text;
+                        opt.setAttribute('data-department-id', s.departmentId);
+                        if (String(s.value) === String(desiredValue)) {
+                            opt.selected = true;
+                        }
+                        sectionSelect.appendChild(opt);
+                    });
+                }
+
+                select.addEventListener('change', function () {
+                    rebuildMoveSections(false);
+                });
+                rebuildMoveSections(true);
 
                 btnCancel.addEventListener('click', function () {
                     modal.classList.add('hidden');
@@ -186,7 +252,8 @@
 
                     e.preventDefault();
 
-                    const sectionParam = '?section_id=' + encodeURIComponent('{{ $asset->section_id ?? '' }}') + '&section=' + encodeURIComponent('{{ addslashes($asset->section ?? '') }}');
+                    const selectedSectionId = sectionSelect ? (sectionSelect.value || '') : '';
+                    const sectionParam = selectedSectionId ? ('?section_id=' + encodeURIComponent(selectedSectionId)) : '';
 
                     fetch('/departments/' + currentDeptId + '/preview-next-number' + sectionParam, {
                         headers: { 'Accept': 'application/json' }

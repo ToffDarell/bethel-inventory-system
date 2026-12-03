@@ -10,7 +10,7 @@
     --font-sans: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', monospace;
 
-    /* Semantic Hospital Tokens: Direction 1 - Charcoal Primary + Logo Crimson Accent */
+    /* Semantic Hospital Tokens: Direction 1 - Crisp White + Charcoal Primary + Reserved Crimson Brand Accent */
     --color-primary: #0f172a;
     --color-primary-hover: #1e293b;
     --color-primary-soft: #f1f5f9;
@@ -356,12 +356,12 @@
 .theme-dark .hover\:bg-slate-50\/80:hover,
 .theme-dark .hover\:bg-slate-50\/90:hover,
 .theme-dark .hover\:bg-slate-100:hover {
-    background-color: #1e293b !important;
+    background-color: #27272a !important;
 }
 
 [data-theme="dark"] table tbody > tr:hover,
 .theme-dark table tbody > tr:hover {
-    background-color: #1e293b !important;
+    background-color: #1f1f23 !important;
 }
 
 [data-theme="dark"] .border-slate-100,
@@ -414,7 +414,31 @@
 
 [data-theme="dark"] .border-primary,
 .theme-dark .border-primary {
-    border-color: #38bdf8 !important;
+    border-color: #94a3b8 !important;
+}
+
+/* Active Tab / Underline Uses Slate Charcoal */
+.tab-btn.border-primary,
+.report-tab-btn.border-primary {
+    border-color: #0f172a !important;
+    color: #0f172a !important;
+}
+.tab-btn.border-primary svg,
+.report-tab-btn.border-primary svg {
+    color: #0f172a !important;
+}
+[data-theme="dark"] .tab-btn.border-primary,
+[data-theme="dark"] .report-tab-btn.border-primary,
+.theme-dark .tab-btn.border-primary,
+.theme-dark .report-tab-btn.border-primary {
+    border-color: #e2e8f0 !important;
+    color: #f8fafc !important;
+}
+[data-theme="dark"] .tab-btn.border-primary svg,
+[data-theme="dark"] .report-tab-btn.border-primary svg,
+.theme-dark .tab-btn.border-primary svg,
+.theme-dark .report-tab-btn.border-primary svg {
+    color: #f8fafc !important;
 }
 
 /* Pastel Alert, KPI & Condition Badge Surfaces in Dark Mode (WCAG AA Contrast) */
@@ -505,25 +529,174 @@
 [data-theme="dark"] input[type="file"]::file-selector-button {
     background-color: #1e293b !important;
     color: #f8fafc !important;
-    border: 1px solid #475569 !important;
+    border: 1px solid #334155 !important;
 }
 
-/* Personal Display Settings Option Cards (Light & Dark Mode Active + Hover States) */
+/* Clinical Cards & Screen Table Headers (Neutral Card Surface + Slate-900 Dark Table Header, No Red Accents) */
+@media screen {
+    .density-card-header {
+        background-color: #f8fafc;
+    }
+
+    [data-theme="dark"] .density-card-header,
+    .theme-dark .density-card-header {
+        background-color: #1e293b !important;
+    }
+
+    table:not(.rpt-table):not(.dep-print-table):not(.tag-table):not(.no-bethel-thead) thead {
+        background-color: #0f172a !important;
+        color: #ffffff !important;
+        border-bottom: 1px solid #1e293b !important;
+    }
+
+    table:not(.rpt-table):not(.dep-print-table):not(.tag-table):not(.no-bethel-thead) thead th {
+        color: #ffffff !important;
+    }
+
+    [data-theme="dark"] table:not(.rpt-table):not(.dep-print-table):not(.tag-table):not(.no-bethel-thead) thead,
+    .theme-dark table:not(.rpt-table):not(.dep-print-table):not(.tag-table):not(.no-bethel-thead) thead {
+        background-color: #0f172a !important;
+        border-bottom: 1px solid #334155 !important;
+    }
+}
+
+/* Bethel Institutional Header Bar (White Logo Zone + Bethel Crimson Red Bar + Ink Black Accents) */
+.bethel-header {
+    background-color: #b91c1c !important;
+    border-top: 3px solid #09090b !important;
+    border-bottom: 1px solid #991b1b !important;
+    color: #ffffff !important;
+}
+
+.bethel-brand-zone {
+    background-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+.bethel-brand-zone .bethel-brand-title {
+    color: #09090b !important;
+}
+
+.bethel-brand-zone .bethel-brand-subtitle {
+    color: #b91c1c !important;
+}
+
+@media (min-width: 768px) {
+    .bethel-brand-zone {
+        padding-right: 1.5rem !important;
+        clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+    }
+}
+
+.bethel-nav-pill {
+    color: rgba(255, 255, 255, 0.94) !important;
+}
+
+.bethel-nav-pill:hover {
+    background-color: rgba(9, 9, 11, 0.25) !important;
+    color: #ffffff !important;
+}
+
+.bethel-nav-pill-active {
+    background-color: #ffffff !important;
+    color: #09090b !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+
+.bethel-nav-pill-active svg {
+    color: #b91c1c !important;
+}
+
+.bethel-avatar-badge {
+    background-color: #ffffff !important;
+    color: #09090b !important;
+    border: 1px solid rgba(255, 255, 255, 0.9) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.bethel-header-cta {
+    background-color: #ffffff !important;
+    color: #09090b !important;
+    border: 1px solid rgba(255, 255, 255, 0.9) !important;
+}
+
+.bethel-header-cta:hover {
+    background-color: #f4f4f5 !important;
+    color: #09090b !important;
+}
+
+.bethel-header-cta svg {
+    color: #b91c1c !important;
+}
+
+.bethel-header-search {
+    background-color: #ffffff !important;
+    color: #09090b !important;
+    border-color: rgba(255, 255, 255, 0.35) !important;
+}
+
+.bethel-header-search::placeholder {
+    color: #71717a !important;
+}
+
+.bethel-header-signout {
+    background-color: rgba(9, 9, 11, 0.28) !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.35) !important;
+}
+
+.bethel-header-signout:hover {
+    background-color: #09090b !important;
+    border-color: #ffffff !important;
+    color: #ffffff !important;
+}
+
+[data-theme="dark"] .bethel-header,
+.theme-dark .bethel-header {
+    background-color: #991b1b !important;
+    border-top: 3px solid #09090b !important;
+    border-bottom: 1px solid #7f1d1d !important;
+}
+
+[data-theme="dark"] .bethel-brand-zone,
+.theme-dark .bethel-brand-zone {
+    background-color: #111827 !important;
+    color: #f8fafc !important;
+}
+
+[data-theme="dark"] .bethel-brand-zone .bethel-brand-title,
+.theme-dark .bethel-brand-zone .bethel-brand-title {
+    color: #f8fafc !important;
+}
+
+[data-theme="dark"] .bethel-brand-zone .bethel-brand-subtitle,
+.theme-dark .bethel-brand-zone .bethel-brand-subtitle {
+    color: #fca5a5 !important;
+}
+
+[data-theme="dark"] .bethel-header-search,
+.theme-dark .bethel-header-search {
+    background-color: #111827 !important;
+    color: #f8fafc !important;
+    border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+/* Personal Display Settings Option Cards (Clinical Slate Charcoal Active & Hover States) */
 .display-pref-option:hover {
     background-color: #f8fafc !important;
-    border-color: #64748b !important;
+    border-color: #94a3b8 !important;
 }
 
 .display-pref-radio:checked + .display-pref-option {
     background-color: #0f172a !important;
     border-color: #0f172a !important;
     color: #ffffff !important;
-    box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.25) !important;
+    box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.2) !important;
 }
 
 .display-pref-radio:checked + .display-pref-option .display-pref-check {
     display: inline-block !important;
-    color: #38bdf8 !important;
+    color: #ffffff !important;
 }
 
 [data-theme="dark"] .display-pref-option,
@@ -536,16 +709,16 @@
 [data-theme="dark"] .display-pref-option:hover,
 .theme-dark .display-pref-option:hover {
     background-color: #1e293b !important;
-    border-color: #94a3b8 !important;
+    border-color: #64748b !important;
     color: #ffffff !important;
 }
 
 [data-theme="dark"] .display-pref-radio:checked + .display-pref-option,
 .theme-dark .display-pref-radio:checked + .display-pref-option {
-    background-color: #0284c7 !important;
-    border-color: #38bdf8 !important;
+    background-color: #1e293b !important;
+    border-color: #e2e8f0 !important;
     color: #ffffff !important;
-    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35) !important;
+    box-shadow: 0 0 0 2px rgba(226, 232, 240, 0.25) !important;
 }
 
 [data-theme="dark"] .display-pref-radio:checked + .display-pref-option .display-pref-check,
@@ -554,7 +727,7 @@
     color: #ffffff !important;
 }
 
-/* Primary Buttons in Dark Mode (Distinct Hover & Contrast Against Dark Cards) */
+/* Primary Buttons in Dark Mode (High-Contrast Slate) */
 [data-theme="dark"] .bg-primary,
 .theme-dark .bg-primary {
     background-color: #1e293b !important;
@@ -567,7 +740,7 @@
 .theme-dark .bg-primary:hover,
 .theme-dark .hover\:bg-primary-hover:hover {
     background-color: #334155 !important;
-    border-color: #94a3b8 !important;
+    border-color: #64748b !important;
     color: #ffffff !important;
 }
 

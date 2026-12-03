@@ -8,12 +8,45 @@ use Picqer\Barcode\BarcodeGeneratorSVG;
 
 class TagAssetService
 {
+    /** @var array<string, string> */
+    protected static array $base64Cache = [];
+
     /**
      * Determine whether the barcode strip is enabled on property tags.
      */
     public function showBarcode(): bool
     {
         return Setting::get('show_barcode', '0') === '1';
+    }
+
+    /**
+     * Return a browser-cacheable URL for the hospital logo on screen views,
+     * falling back to an inline data URI when a custom logo isn't web-accessible.
+     */
+    public function hospitalLogoUrl(): string
+    {
+        $logoPath = trim((string) Setting::get('logo_path', ''));
+
+        if ($logoPath !== '') {
+            $relative = ltrim($logoPath, '/\\');
+            $publicStoragePath = public_path('storage/' . $relative);
+            if (File::isFile($publicStoragePath)) {
+                return asset('storage/' . str_replace('\\', '/', $relative));
+            }
+
+            $publicDirectPath = public_path($relative);
+            if (File::isFile($publicDirectPath)) {
+                return asset(str_replace('\\', '/', $relative));
+            }
+
+            return $this->hospitalLogoBase64();
+        }
+
+        if (File::isFile(public_path('images/bethel-logo.png'))) {
+            return asset('images/bethel-logo.png');
+        }
+
+        return $this->hospitalLogoBase64();
     }
 
     /**
@@ -45,11 +78,16 @@ class TagAssetService
      */
     public function hospitalLogoBase64(): string
     {
-        $logoPath = Setting::get('logo_path');
+        $logoPath = (string) (Setting::get('logo_path') ?? '');
+        $cacheKey = $logoPath;
+
+        if (isset(static::$base64Cache[$cacheKey])) {
+            return static::$base64Cache[$cacheKey];
+        }
 
         $candidates = [];
 
-        if (! empty($logoPath)) {
+        if ($logoPath !== '') {
             $candidates[] = storage_path('app/public/' . ltrim($logoPath, '/\\'));
             $candidates[] = public_path('storage/' . ltrim($logoPath, '/\\'));
             $candidates[] = public_path(ltrim($logoPath, '/\\'));
@@ -64,12 +102,12 @@ class TagAssetService
                 $mime = File::mimeType($fullPath) ?: 'image/png';
                 $contents = File::get($fullPath);
 
-                return 'data:' . $mime . ';base64,' . base64_encode($contents);
+                return static::$base64Cache[$cacheKey] = 'data:' . $mime . ';base64,' . base64_encode($contents);
             }
         }
 
         // Fallback SVG in Black & Red if file is ever removed
-        return 'data:image/svg+xml;base64,' . base64_encode(
+        return static::$base64Cache[$cacheKey] = 'data:image/svg+xml;base64,' . base64_encode(
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">'
             . '<rect x="2" y="2" width="60" height="60" rx="10" fill="#111111" stroke="#dc2626" stroke-width="3"/>'
             . '<path d="M26 14h12v12h12v12H38v12H26V38H14V26h12V14z" fill="#dc2626"/>'

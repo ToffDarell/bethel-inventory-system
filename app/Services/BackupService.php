@@ -80,9 +80,22 @@ class BackupService
 
     public function getLatestBackupTimestamp(): ?int
     {
-        $backups = $this->listBackups();
+        $folder = $this->getBackupFolder();
+        $files = File::glob($folder . DIRECTORY_SEPARATOR . '*.sqlite') ?: [];
+        $latest = null;
 
-        return $backups[0]['timestamp'] ?? null;
+        foreach ($files as $path) {
+            if (! is_file($path)) {
+                continue;
+            }
+            clearstatcache(true, $path);
+            $mtime = @filemtime($path);
+            if ($mtime !== false && ($latest === null || $mtime > $latest)) {
+                $latest = $mtime;
+            }
+        }
+
+        return $latest;
     }
 
     /**

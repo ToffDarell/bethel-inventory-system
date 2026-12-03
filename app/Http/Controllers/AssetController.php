@@ -23,6 +23,9 @@ use Illuminate\View\View;
 
 class AssetController extends Controller
 {
+    /** @var array<string, array<int, string>> */
+    protected array $suggestionCache = [];
+
     public function index(Request $request, DepreciationService $depreciationService): View
     {
         $tab = $request->query('tab', 'active');
@@ -41,8 +44,7 @@ class AssetController extends Controller
         $belowMinCost = $request->boolean('below_min_cost');
         $needsReprint = $request->boolean('needs_reprint') || $request->query('needs_reprint') === '1';
 
-        $activeCount = Asset::count();
-        $archivedCount = Asset::onlyTrashed()->count();
+        $hasFilters = ($search !== '' || $department !== '' || $section !== '' || $status !== '' || $condition !== '' || $category !== '' || $vendor !== '' || $location !== '' || $belowMinCost || $needsReprint);
 
         $query = ($tab === 'archived')
             ? Asset::onlyTrashed()->with(['category', 'vendor'])
@@ -110,6 +112,9 @@ class AssetController extends Controller
             ->when($tab === 'archived', fn ($subQuery) => $subQuery->latest('deleted_at'), fn ($subQuery) => $subQuery->latest('id'))
             ->paginate(15)
             ->withQueryString();
+
+        $activeCount = ($tab === 'active' && ! $hasFilters) ? $assets->total() : Asset::count();
+        $archivedCount = ($tab === 'archived' && ! $hasFilters) ? $assets->total() : Asset::onlyTrashed()->count();
 
         $departments = $this->getDistinctSuggestions('department');
         $sections = $this->getDistinctSuggestions('section');
@@ -640,9 +645,14 @@ class AssetController extends Controller
 
     protected function getDistinctSuggestions(string $column): array
     {
-        return Asset::query()
+        if (isset($this->suggestionCache[$column])) {
+            return $this->suggestionCache[$column];
+        }
+
+        return $this->suggestionCache[$column] = Asset::query()
             ->whereNotNull($column)
             ->where($column, '!=', '')
+            ->distinct()
             ->pluck($column)
             ->map(fn ($val) => trim((string) $val))
             ->filter(fn ($val) => $val !== '')

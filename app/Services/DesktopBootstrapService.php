@@ -12,13 +12,45 @@ use Throwable;
 
 class DesktopBootstrapService
 {
+    public bool $lastBootUsedFastPath = false;
+
     public function __construct(
         protected BackupService $backupService
     ) {}
 
+    public static function currentSchemaSignature(): string
+    {
+        $migrationFiles = glob(database_path('migrations/*.php')) ?: [];
+        $migrationNames = array_map('basename', $migrationFiles);
+        sort($migrationNames);
+
+        return (string) config('nativephp.version', '1.3.7') . '|' . md5(implode('|', $migrationNames));
+    }
+
     public function boot(): void
     {
+        $this->lastBootUsedFastPath = false;
+
         try {
+            \App\Models\Setting::clearRuntimeCache();
+            $schemaSignature = static::currentSchemaSignature();
+
+            // Fast path on repeat launches when DB schema signature & seed version already match
+            if (
+                Schema::hasTable('settings')
+                && \App\Models\Setting::get('boot_schema_signature') === $schemaSignature
+                && \App\Models\Setting::get('hospital_departments_seed_version') === '2'
+            ) {
+                $this->lastBootUsedFastPath = true;
+
+                if (! app()->runningUnitTests()) {
+                    $this->backupService->runStartupBackupIfDue();
+                }
+                $this->cleanupLegacyExcelTempFiles();
+
+                return;
+            }
+
             // Write active database path, file size, and asset count to the application log
             $dbPath = $this->backupService->getDatabasePath();
             $fileSize = file_exists($dbPath) ? filesize($dbPath) : 0;
@@ -31,10 +63,12 @@ class DesktopBootstrapService
 
             // Run pending additive migrations (BackupDatabaseBeforeMigration listener backs up existing DB first)
             Artisan::call('migrate', ['--force' => true]);
+            \App\Models\Setting::clearRuntimeCache();
 
             // Seed default settings and categories if settings table is empty (dev accounts only seeded if local)
             if (Schema::hasTable('settings')) {
                 app(DatabaseSeeder::class)->run();
+                \App\Models\Setting::clearRuntimeCache();
             }
 
             // Seed default categories if categories table is empty
@@ -87,6 +121,10 @@ class DesktopBootstrapService
                     $seeder->seedByCode('IT');
                     \App\Models\Setting::set('hospital_departments_seed_version', '2');
                 }
+            }
+
+            if (Schema::hasTable('settings')) {
+                \App\Models\Setting::set('boot_schema_signature', $schemaSignature);
             }
 
             // Run automatic startup backup if latest backup is older than 24 hours (skip during unit tests)

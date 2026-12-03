@@ -28,9 +28,16 @@ class AppServiceProvider extends ServiceProvider
 
         if (config('database.default') === 'sqlite') {
             try {
-                \Illuminate\Support\Facades\DB::statement('PRAGMA busy_timeout = 5000;');
-                \Illuminate\Support\Facades\DB::statement('PRAGMA cache_size = -64000;');
-                \Illuminate\Support\Facades\DB::statement('PRAGMA temp_store = MEMORY;');
+                static $configuredPdoIds = [];
+                $connection = \Illuminate\Support\Facades\DB::connection();
+                $pdo = $connection->getPdo();
+                $pdoId = spl_object_id($pdo);
+
+                if (! isset($configuredPdoIds[$pdoId])) {
+                    $configuredPdoIds[$pdoId] = true;
+                    $pdo->exec('PRAGMA cache_size = -64000;');
+                    $pdo->exec('PRAGMA temp_store = MEMORY;');
+                }
             } catch (\Throwable) {
                 // Ignore in testing or unsupported drivers
             }

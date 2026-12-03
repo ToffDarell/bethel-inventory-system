@@ -16,7 +16,24 @@ class DashboardController extends Controller
     {
         $isAdmin = (bool) $request->user()?->isAdmin();
 
-        $totalAssets = Asset::count();
+        $minCost = $depreciationService->getMinCost();
+        $checkMinCost = $isAdmin && $minCost > 0;
+
+        $summaryRow = Asset::query()
+            ->selectRaw(
+                'COUNT(*) as total_assets, '
+                . "SUM(CASE WHEN status != 'Disposed' AND category_id IS NULL THEN 1 ELSE 0 END) as uncategorized_count, "
+                . "SUM(CASE WHEN location IS NULL OR location = '' THEN 1 ELSE 0 END) as unassigned_location_count, "
+                . "SUM(CASE WHEN asset_condition = 'Damage' THEN 1 ELSE 0 END) as damaged_count, "
+                . 'SUM(CASE WHEN needs_tag_reprint = 1 THEN 1 ELSE 0 END) as reprint_needed_count, '
+                . ($checkMinCost
+                    ? 'SUM(CASE WHEN cost IS NOT NULL AND cost < ? THEN 1 ELSE 0 END) as below_min_cost_count'
+                    : '0 as below_min_cost_count'),
+                $checkMinCost ? [$minCost] : []
+            )
+            ->first();
+
+        $totalAssets = (int) ($summaryRow->total_assets ?? 0);
 
         $statusCounts = Asset::query()
             ->selectRaw('status, COUNT(*) as aggregate')
@@ -42,7 +59,7 @@ class DashboardController extends Controller
             $query->where('status', '!=', 'Disposed');
         }])->orderBy('name')->get();
 
-        $uncategorizedCount = Asset::whereNull('category_id')->where('status', '!=', 'Disposed')->count();
+        $uncategorizedCount = (int) ($summaryRow->uncategorized_count ?? 0);
 
         $categoryBreakdown = [];
         foreach ($allCategories as $cat) {
@@ -61,24 +78,13 @@ class DashboardController extends Controller
             ];
         }
 
-        // Actionable attention list counts from real queries
+        // Actionable attention list counts from single aggregate scan
         $underRepairCount = (int) ($statusCounts['Under Repair'] ?? 0);
-        $unassignedLocationCount = Asset::query()
-            ->where(function ($q) {
-                $q->whereNull('location')->orWhere('location', '');
-            })
-            ->count();
-        $damagedCount = Asset::query()
-            ->where('asset_condition', 'Damage')
-            ->count();
-        $reprintNeededCount = Asset::query()
-            ->where('needs_tag_reprint', true)
-            ->count();
+        $unassignedLocationCount = (int) ($summaryRow->unassigned_location_count ?? 0);
+        $damagedCount = (int) ($summaryRow->damaged_count ?? 0);
+        $reprintNeededCount = (int) ($summaryRow->reprint_needed_count ?? 0);
         $backupOverdue = app(\App\Services\BackupService::class)->isBackupOverdue(7);
-        $minCost = $depreciationService->getMinCost();
-        $belowMinCostCount = ($isAdmin && $minCost > 0)
-            ? Asset::query()->whereNotNull('cost')->where('cost', '<', $minCost)->count()
-            : 0;
+        $belowMinCostCount = $checkMinCost ? (int) ($summaryRow->below_min_cost_count ?? 0) : 0;
 
         $checklistDismissed = Setting::get('admin_checklist_dismissed', '0') === '1';
         $firstRunChecklist = [];

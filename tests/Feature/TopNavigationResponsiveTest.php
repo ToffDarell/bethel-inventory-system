@@ -99,28 +99,28 @@ test('each top navigation button links to the expected route', function () {
     $response->assertSee(route('assets.create'), false);
 });
 
-test('active top navigation button has distinct dark slate styling', function () {
+test('active top navigation button has distinct active styling', function () {
     $admin = User::factory()->create(['role' => 'admin', 'must_change_password' => false]);
 
     // When on Dashboard, Dashboard is active
     $dashboardResp = $this->actingAs($admin)->get('/dashboard');
     $dashboardResp->assertOk();
-    $dashboardResp->assertSee('bg-slate-900 text-white font-semibold text-xs', false);
+    $dashboardResp->assertSee('bethel-nav-pill-active', false);
 
     // When on Assets, Assets is active
     $assetsResp = $this->actingAs($admin)->get('/assets');
     $assetsResp->assertOk();
-    $assetsResp->assertSee('bg-slate-900 text-white font-semibold text-xs', false);
+    $assetsResp->assertSee('bethel-nav-pill-active', false);
 
     // When on Reports, Reports is active
     $reportsResp = $this->actingAs($admin)->get('/reports');
     $reportsResp->assertOk();
-    $reportsResp->assertSee('bg-slate-900 text-white font-semibold text-xs', false);
+    $reportsResp->assertSee('bethel-nav-pill-active', false);
 
     // When on Settings, Settings is active
     $settingsResp = $this->actingAs($admin)->get('/settings');
     $settingsResp->assertOk();
-    $settingsResp->assertSee('bg-slate-900 text-white font-semibold text-xs', false);
+    $settingsResp->assertSee('bethel-nav-pill-active', false);
 });
 
 test('admin sees privileged administrative tabs in settings while staff does not', function () {

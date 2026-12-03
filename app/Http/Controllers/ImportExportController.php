@@ -41,57 +41,66 @@ class ImportExportController extends Controller
         $activeDepreciableCount = 0;
 
         if ($isAdmin) {
-            $activeAssets = Asset::query()
-                ->with('category')
-                ->where('status', '!=', 'Disposed')
-                ->get();
-
-            $activeDepreciableCount = $activeAssets->count();
-
             $missingCostCount = 0;
             $belowMinCostCount = 0;
 
-            foreach ($activeAssets as $asset) {
-                $dep = $depreciationService->calculateForAsset($asset);
-                $hasCost = ($asset->cost !== null && $asset->cost !== '');
-                $c = $hasCost ? (float) $asset->cost : 0.0;
-                $isBelowMin = ($dep->getMissingReason() === 'Below minimum cost');
+            Asset::query()
+                ->select(['id', 'category_id', 'cost', 'useful_life_years', 'salvage_value', 'date_acquired', 'acquired_year_only', 'status'])
+                ->with('category')
+                ->where('status', '!=', 'Disposed')
+                ->chunkById(500, function ($chunk) use (
+                    $depreciationService,
+                    &$activeDepreciableCount,
+                    &$missingCostCount,
+                    &$belowMinCostCount,
+                    &$totalCost,
+                    &$totalAccumulated,
+                    &$totalCurrentValue,
+                    &$categorySummary
+                ) {
+                    foreach ($chunk as $asset) {
+                        $activeDepreciableCount++;
+                        $dep = $depreciationService->calculateForAsset($asset);
+                        $hasCost = ($asset->cost !== null && $asset->cost !== '');
+                        $c = $hasCost ? (float) $asset->cost : 0.0;
+                        $isBelowMin = ($dep->getMissingReason() === 'Below minimum cost');
 
-                if (! $hasCost) {
-                    $missingCostCount++;
-                } elseif ($isBelowMin) {
-                    $belowMinCostCount++;
-                } else {
-                    $acc = $dep->isCalculable() ? (float) $dep->getAccumulatedDepreciation() : 0.0;
-                    $cur = $dep->isCalculable() ? (float) $dep->getCurrentValue() : $c;
+                        if (! $hasCost) {
+                            $missingCostCount++;
+                        } elseif ($isBelowMin) {
+                            $belowMinCostCount++;
+                        } else {
+                            $acc = $dep->isCalculable() ? (float) $dep->getAccumulatedDepreciation() : 0.0;
+                            $cur = $dep->isCalculable() ? (float) $dep->getCurrentValue() : $c;
 
-                    $totalCost += $c;
-                    $totalAccumulated += $acc;
-                    $totalCurrentValue += $cur;
-                }
+                            $totalCost += $c;
+                            $totalAccumulated += $acc;
+                            $totalCurrentValue += $cur;
+                        }
 
-                $catName = $asset->category?->name ?? 'Uncategorized';
-                if (! isset($categorySummary[$catName])) {
-                    $categorySummary[$catName] = [
-                        'name' => $catName,
-                        'count' => 0,
-                        'cost_count' => 0,
-                        'without_cost_count' => 0,
-                        'cost' => 0.0,
-                        'accumulated' => 0.0,
-                        'current_value' => 0.0,
-                    ];
-                }
-                if ($hasCost && ! $isBelowMin) {
-                    $categorySummary[$catName]['cost_count']++;
-                    $categorySummary[$catName]['cost'] += $c;
-                    $categorySummary[$catName]['accumulated'] += ($dep->isCalculable() ? (float) $dep->getAccumulatedDepreciation() : 0.0);
-                    $categorySummary[$catName]['current_value'] += ($dep->isCalculable() ? (float) $dep->getCurrentValue() : $c);
-                } else {
-                    $categorySummary[$catName]['without_cost_count']++;
-                }
-                $categorySummary[$catName]['count'] = $categorySummary[$catName]['cost_count'];
-            }
+                        $catName = $asset->category?->name ?? 'Uncategorized';
+                        if (! isset($categorySummary[$catName])) {
+                            $categorySummary[$catName] = [
+                                'name' => $catName,
+                                'count' => 0,
+                                'cost_count' => 0,
+                                'without_cost_count' => 0,
+                                'cost' => 0.0,
+                                'accumulated' => 0.0,
+                                'current_value' => 0.0,
+                            ];
+                        }
+                        if ($hasCost && ! $isBelowMin) {
+                            $categorySummary[$catName]['cost_count']++;
+                            $categorySummary[$catName]['cost'] += $c;
+                            $categorySummary[$catName]['accumulated'] += ($dep->isCalculable() ? (float) $dep->getAccumulatedDepreciation() : 0.0);
+                            $categorySummary[$catName]['current_value'] += ($dep->isCalculable() ? (float) $dep->getCurrentValue() : $c);
+                        } else {
+                            $categorySummary[$catName]['without_cost_count']++;
+                        }
+                        $categorySummary[$catName]['count'] = $categorySummary[$catName]['cost_count'];
+                    }
+                });
         }
 
         return view('reports.index', [

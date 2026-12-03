@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Asset;
 use App\Models\AssetNumberHistory;
 use App\Models\Department;
+use App\Models\Section;
 use App\Models\Setting;
 use App\Models\Transfer;
 use App\Services\AssetNumberService;
@@ -25,9 +26,12 @@ class TransferController extends Controller
                 ->get();
         }
 
+        $sectionOptions = Section::active()->orderBy('department_id')->orderBy('name')->get();
+
         return view('assets.move', [
             'asset' => $asset,
             'departments' => $departments,
+            'sectionOptions' => $sectionOptions,
         ]);
     }
 
@@ -37,6 +41,8 @@ class TransferController extends Controller
             'to_location' => ['required', 'string', 'max:255'],
             'department_id' => ['nullable', 'exists:departments,id'],
             'department' => ['nullable', 'string', 'max:255'],
+            'section_id' => ['nullable', 'exists:sections,id'],
+            'section' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'paper_tag_number_action' => ['nullable', 'in:keep,assign_new'],
         ], [
@@ -66,13 +72,33 @@ class TransferController extends Controller
             $isSameDept = (strtolower(trim((string) $asset->department)) === strtolower(trim((string) $newDept->name)));
         }
 
+        $newSectionModel = null;
+        if (! empty($validated['section_id']) && $newDeptId !== null) {
+            $newSectionModel = Section::where('id', (int) $validated['section_id'])
+                ->where('department_id', $newDeptId)
+                ->first();
+        }
+
+        if ($newSectionModel) {
+            $newSectionId = (int) $newSectionModel->id;
+            $newSectionName = $newSectionModel->name;
+        } elseif ($request->has('section_id') || ! $isSameDept) {
+            $submittedSectionText = trim((string) ($validated['section'] ?? ''));
+            $newSectionId = null;
+            $newSectionName = $submittedSectionText !== '' ? $submittedSectionText : null;
+        } else {
+            $newSectionModel = $asset->sectionRelation;
+            $newSectionId = $asset->section_id !== null ? (int) $asset->section_id : null;
+            $newSectionName = $asset->section;
+        }
+
         $reassignEnabled = Setting::get('reassign_number_on_dept_change', '1') === '1';
         $numberAction = $request->input('department_number_action');
         if (! $numberAction && $request->has('paper_tag_number_action')) {
             $numberAction = $request->input('paper_tag_number_action');
         }
 
-        DB::transaction(function () use ($asset, $fromLocation, $toLocation, $newDepartmentName, $newDeptId, $newDept, $isSameDept, $reassignEnabled, $numberAction, $validated, $request, $numberService) {
+        DB::transaction(function () use ($asset, $fromLocation, $toLocation, $newDepartmentName, $newDeptId, $newDept, $newSectionModel, $newSectionId, $newSectionName, $isSameDept, $reassignEnabled, $numberAction, $validated, $request, $numberService) {
             Transfer::create([
                 'asset_id' => $asset->id,
                 'from_location' => $fromLocation,
@@ -86,6 +112,8 @@ class TransferController extends Controller
                 'location' => $toLocation,
                 'department' => $newDepartmentName,
                 'department_id' => $newDeptId,
+                'section_id' => $newSectionId,
+                'section' => $newSectionName,
             ];
 
             if (! $isSameDept && $reassignEnabled && $newDept) {
@@ -105,7 +133,7 @@ class TransferController extends Controller
                             ->causedBy($request->user())
                             ->log("Asset {$asset->asset_no} department changed to {$newDept->name} while retaining legacy paper number");
                     } else {
-                        $newNo = $numberService->generateNextNumber($newDept, $asset->sectionRelation ?? $asset->section);
+                        $newNo = $numberService->generateNextNumber($newDept, $newSectionModel ?? $newSectionName);
                         $reason = ! $matchesPattern && $isAdmin
                             ? "Department moved to {$newDept->name} (Admin renumbered)"
                             : "Department moved to {$newDept->name}";

@@ -204,30 +204,35 @@
                 'count' => $totalCount,
                 'href' => route('assets.index'),
                 'dot' => 'bg-slate-900',
+                'countClass' => 'text-slate-900',
             ],
             [
                 'label' => 'In Use',
                 'count' => (int) ($statusCounts['In Use'] ?? 0),
                 'href' => route('assets.index', ['status' => 'In Use']),
                 'dot' => 'bg-emerald-600',
+                'countClass' => 'text-slate-900',
             ],
             [
                 'label' => 'Under Repair',
                 'count' => (int) ($statusCounts['Under Repair'] ?? 0),
                 'href' => route('assets.index', ['status' => 'Under Repair']),
                 'dot' => 'bg-amber-500',
+                'countClass' => 'text-slate-900',
             ],
             [
                 'label' => 'Stored',
                 'count' => (int) ($statusCounts['Stored'] ?? 0),
                 'href' => route('assets.index', ['status' => 'Stored']),
                 'dot' => 'bg-slate-500',
+                'countClass' => 'text-slate-900',
             ],
             [
                 'label' => 'Disposed',
                 'count' => (int) ($statusCounts['Disposed'] ?? 0),
                 'href' => route('assets.index', ['status' => 'Disposed']),
-                'dot' => 'bg-neutral-400',
+                'dot' => 'bg-rose-600',
+                'countClass' => 'text-slate-900',
             ],
         ];
     @endphp
@@ -238,16 +243,16 @@
                class="group p-5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 hover:shadow-xs shadow-2xs transition-colors flex flex-col justify-between">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full shrink-0 {{ $card['dot'] }}"></span>
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0 {{ $card['dot'] }}"></span>
                         <p class="text-xs font-semibold text-slate-600 group-hover:text-slate-900 transition-colors">
                             {{ $card['label'] }}
                         </p>
                     </div>
-                    <svg class="w-3.5 h-3.5 text-slate-300 group-hover:text-primary group-hover:translate-x-0.5 transition-transform duration-150" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-primary group-hover:translate-x-0.5 transition-transform duration-150" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                     </svg>
                 </div>
-                <p class="text-3xl font-bold text-slate-900 tabular-nums mt-3 mb-0.5">
+                <p class="text-3xl font-bold {{ $card['countClass'] }} tabular-nums mt-3 mb-0.5">
                     {{ number_format($card['count']) }}
                 </p>
             </a>

@@ -19,6 +19,7 @@ function initGlobalSearch() {
     let debounceTimer = null;
     let selectedIndex = -1;
     let currentResults = [];
+    let activeController = null;
 
     // Keyboard shortcut to focus search: Ctrl+K or '/'
     document.addEventListener('keydown', (e) => {
@@ -59,7 +60,12 @@ function initGlobalSearch() {
         clearTimeout(debounceTimer);
 
         if (query.length < 1) {
+            if (activeController) {
+                activeController.abort();
+                activeController = null;
+            }
             dropdown.classList.add('hidden');
+            loadingIndicator?.classList.add('hidden');
             resultsContainer.innerHTML = '';
             currentResults = [];
             selectedIndex = -1;
@@ -71,19 +77,31 @@ function initGlobalSearch() {
         dropdown.classList.remove('hidden');
 
         debounceTimer = setTimeout(async () => {
+            if (activeController) {
+                activeController.abort();
+            }
+            activeController = new AbortController();
+            const controller = activeController;
+
             try {
                 const res = await fetch(`/api/assets/quick-search?q=${encodeURIComponent(query)}`, {
-                    headers: { 'Accept': 'application/json' }
+                    headers: { 'Accept': 'application/json' },
+                    signal: controller.signal,
                 });
                 if (!res.ok) throw new Error('Search failed');
                 const data = await res.json();
                 renderResults(data, query);
             } catch (err) {
-                console.error(err);
+                if (err.name !== 'AbortError') {
+                    console.error(err);
+                }
             } finally {
-                loadingIndicator?.classList.add('hidden');
+                if (activeController === controller) {
+                    activeController = null;
+                    loadingIndicator?.classList.add('hidden');
+                }
             }
-        }, 150);
+        }, 220);
     });
 
     searchInput.addEventListener('focus', () => {

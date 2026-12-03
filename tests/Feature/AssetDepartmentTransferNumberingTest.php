@@ -430,4 +430,84 @@ test('two parallel asset number allocations never produce duplicate numbers', fu
     expect($allocated)->toBe(['BBHER-0001', 'BBHER-0002', 'BBHER-0003', 'BBHER-0004', 'BBHER-0005']);
 });
 
+test('transferring from one department section to another department does not carry old section into preview or new asset number', function () {
+    $deptFD = Department::create([
+        'name' => 'Finance Department',
+        'code' => 'FD',
+        'code_confirmed' => true,
+        'next_number' => 2,
+        'active' => true,
+    ]);
+    $secWarehouse = \App\Models\Section::create([
+        'department_id' => $deptFD->id,
+        'name' => 'Warehouse',
+        'code' => 'WH',
+        'code_confirmed' => true,
+        'active' => true,
+    ]);
+    $deptIT = Department::create([
+        'name' => 'Information Technology Department',
+        'code' => 'IT',
+        'code_confirmed' => true,
+        'next_number' => 1,
+        'active' => true,
+    ]);
+    $secITO = \App\Models\Section::create([
+        'department_id' => $deptIT->id,
+        'name' => 'IT Office',
+        'code' => 'ITO',
+        'code_confirmed' => true,
+        'active' => true,
+    ]);
+
+    $asset = Asset::create([
+        'asset_no' => 'BBHFD-WH-0001',
+        'asset_name' => 'Printer',
+        'department_id' => $deptFD->id,
+        'department' => $deptFD->name,
+        'section_id' => $secWarehouse->id,
+        'section' => $secWarehouse->name,
+        'location' => 'Warehouse',
+        'status' => 'In Use',
+    ]);
+
+    // Moving to IT without picking a section clears old Finance section instead of producing BBHIT-WAREHOUSE-0001
+    $this->actingAs($this->admin)->post(route('assets.move.store', $asset), [
+        'department_id' => $deptIT->id,
+        'section_id' => '',
+        'to_location' => 'IT DEPARTMENT',
+        'department_number_action' => 'assign_new',
+    ])->assertRedirect(route('assets.show', $asset));
+
+    $movedWithoutSection = $asset->fresh();
+    expect($movedWithoutSection->asset_no)->toBe('BBHIT-0001')
+        ->and($movedWithoutSection->section_id)->toBeNull()
+        ->and($movedWithoutSection->section)->toBeNull();
+
+    // Moving back to FD with Warehouse section uses FD-WH cleanly
+    $this->actingAs($this->admin)->post(route('assets.move.store', $movedWithoutSection), [
+        'department_id' => $deptFD->id,
+        'section_id' => $secWarehouse->id,
+        'to_location' => 'Warehouse',
+        'department_number_action' => 'assign_new',
+    ])->assertRedirect(route('assets.show', $movedWithoutSection));
+
+    $movedBack = $movedWithoutSection->fresh();
+    expect($movedBack->asset_no)->toBe('BBHFD-WH-0002')
+        ->and($movedBack->section_id)->toBe($secWarehouse->id);
+
+    // Moving to IT with IT Office (ITO) section assigns BBHIT-ITO-0002
+    $this->actingAs($this->admin)->post(route('assets.move.store', $movedBack), [
+        'department_id' => $deptIT->id,
+        'section_id' => $secITO->id,
+        'to_location' => 'IT Room',
+        'department_number_action' => 'assign_new',
+    ])->assertRedirect(route('assets.show', $movedBack));
+
+    $movedWithSection = $movedBack->fresh();
+    expect($movedWithSection->asset_no)->toBe('BBHIT-ITO-0002')
+        ->and($movedWithSection->section_id)->toBe($secITO->id)
+        ->and($movedWithSection->section)->toBe('IT Office');
+});
+
 

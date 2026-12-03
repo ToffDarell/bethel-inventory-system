@@ -23,6 +23,21 @@ class Setting extends Model
 
     protected static ?bool $hasSettingsTable = null;
 
+    protected static function booted(): void
+    {
+        static::saved(function (self $setting): void {
+            if (static::$runtimeCache !== null) {
+                static::$runtimeCache[$setting->key] = $setting->value !== null ? (string) $setting->value : null;
+            }
+        });
+
+        static::deleted(function (self $setting): void {
+            if (static::$runtimeCache !== null) {
+                unset(static::$runtimeCache[$setting->key]);
+            }
+        });
+    }
+
     public static function loadAll(): array
     {
         if (static::$runtimeCache !== null) {

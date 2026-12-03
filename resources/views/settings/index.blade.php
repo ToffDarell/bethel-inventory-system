@@ -828,6 +828,18 @@
             <div id="panel-categories" role="tabpanel" class="tab-panel {{ $currentTab === 'categories' ? '' : 'hidden' }} space-y-6">
                 <!-- Categories Table -->
                 <x-card title="Asset Categories & Depreciation Presets" subtitle="Manage equipment categories, default useful life spans, and estimated disposal percentages. Categories in use cannot be deleted.">
+                    <div class="mb-4 flex justify-between items-center">
+                        <div class="text-sm text-slate-600">
+                            Total Registered: <span class="font-semibold text-slate-900">{{ count($categories ?? []) }}</span>
+                        </div>
+                        <button type="button"
+                                onclick="openAddCategoryModal()"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-primary hover:bg-slate-800 rounded-lg transition-colors cursor-pointer shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                            Add Category
+                        </button>
+                    </div>
+
                     <x-table>
                         <x-slot:header>
                             <tr>
@@ -954,9 +966,21 @@
                     </x-table>
                 </x-card>
 
-                <!-- Add Category Form -->
-                <x-card title="Add New Category" subtitle="Add a new property classification. Newly created assets selecting this category will inherit these defaults.">
-                    <form method="POST" action="{{ route('settings.categories.store') }}" class="max-w-xl space-y-4">
+            </div>
+
+            <!-- Add Category Modal Dialog -->
+            <div id="add-category-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="modal-add-category-title" onclick="closeAddCategoryModal()">
+                <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full border border-slate-200 overflow-hidden animate-in fade-in zoom-in duration-150" onclick="event.stopPropagation()">
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 id="modal-add-category-title" class="text-base font-bold text-slate-900">Add New Category</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Newly created assets selecting this category will inherit these defaults.</p>
+                        </div>
+                        <button type="button" onclick="closeAddCategoryModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-md cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                    <form method="POST" action="{{ route('settings.categories.store') }}" class="p-6 space-y-4">
                         @csrf
                         <div>
                             <label for="cat_name" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
@@ -1004,13 +1028,14 @@
                             </div>
                         </div>
 
-                        <div class="pt-2">
+                        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                            <button type="button" onclick="closeAddCategoryModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer">Cancel</button>
                             <x-button variant="primary" type="submit">
                                 Add Category
                             </x-button>
                         </div>
                     </form>
-                </x-card>
+                </div>
             </div>
 
             <!-- Edit Category Modal Dialog -->
@@ -2576,6 +2601,20 @@
             updatePrefix();
         }
 
+        function openAddCategoryModal() {
+            const modal = document.getElementById('add-category-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                const input = document.getElementById('cat_name');
+                if (input) setTimeout(() => input.focus(), 50);
+            }
+        }
+
+        function closeAddCategoryModal() {
+            const modal = document.getElementById('add-category-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
         function openEditCategoryModal(id, name, life, salvage, assetsCount) {
             if (name.toLowerCase() === 'uncategorized') {
                 alert('The Uncategorized placeholder cannot be edited.');
@@ -2802,6 +2841,16 @@
             const initialTab = tabParam || hash;
             if (initialTab && ['hospital', 'tag', 'backup', 'display', 'categories', 'departments', 'vendors', 'asset-templates', 'depreciation', 'users'].includes(initialTab)) {
                 switchTab(initialTab);
+            }
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('[role="dialog"]:not(.hidden)').forEach(function (modal) {
+                    if (modal.id !== 'signout-modal') {
+                        modal.classList.add('hidden');
+                    }
+                });
             }
         });
     </script>

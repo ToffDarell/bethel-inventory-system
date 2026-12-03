@@ -56,7 +56,8 @@ Route::middleware('auth')->group(function () {
             }
             $historyMatches = \App\Models\AssetNumberHistory::where('old_no', 'like', "%{$q}%")
                 ->orWhere('new_no', 'like', "%{$q}%")
-                ->get()
+                ->limit(25)
+                ->get(['asset_id', 'old_no'])
                 ->keyBy('asset_id');
 
             $historyAssetIds = $historyMatches->keys()->all();
