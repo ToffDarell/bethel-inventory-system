@@ -48,28 +48,9 @@
                         </div>
                     </div>
 
-                    <!-- Bottom Crimson ECG Heartbeat Line (Offset from diagonal cut) -->
-                    <div class="pt-2 pr-28 xl:pr-32">
-                        <div class="flex items-center justify-between text-[10px] font-semibold text-slate-500 mb-1">
-                            <span>Clinical Security Protocol</span>
-                            <span class="text-brand-red font-mono text-[9px] tracking-wider">PROTECTED</span>
-                        </div>
-                        <div class="relative w-full h-8 xl:h-9 bg-white/70 rounded-lg border border-slate-200/80 p-1 overflow-hidden flex items-center justify-center">
-                            <svg viewBox="0 0 500 80" class="w-full h-full text-brand-red" fill="none" preserveAspectRatio="none">
-                                <path d="M0,40 L100,40 L115,35 L125,45 L135,40 L160,40 L170,12 L180,68 L190,5 L200,52 L208,40 L240,40 L250,33 L260,40 L340,40 L350,12 L360,68 L370,5 L380,52 L388,40 L500,40"
-                                      stroke="currentColor"
-                                      stroke-width="1.5"
-                                      stroke-opacity="0.25"
-                                      stroke-linecap="round"
-                                      stroke-linejoin="round" />
-                                <path d="M0,40 L100,40 L115,35 L125,45 L135,40 L160,40 L170,12 L180,68 L190,5 L200,52 L208,40 L240,40 L250,33 L260,40 L340,40 L350,12 L360,68 L370,5 L380,52 L388,40 L500,40"
-                                      stroke="currentColor"
-                                      stroke-width="2.25"
-                                      stroke-linecap="round"
-                                      stroke-linejoin="round"
-                                      class="ecg-pulse-line" />
-                            </svg>
-                        </div>
+                    <div class="pt-2 pr-28 xl:pr-32 flex items-center justify-between text-[11px] text-slate-500 font-medium select-none">
+                        <span>Property &amp; Asset Management System</span>
+                        <span class="font-mono text-[10px]">Local Offline Register</span>
                     </div>
                 </div>
             </div>

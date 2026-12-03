@@ -24,7 +24,7 @@ class DesktopBootstrapService
         $migrationNames = array_map('basename', $migrationFiles);
         sort($migrationNames);
 
-        return (string) config('nativephp.version', '1.3.7') . '|' . md5(implode('|', $migrationNames));
+        return (string) config('nativephp.version', '1.3.8') . '|' . md5(implode('|', $migrationNames));
     }
 
     public function boot(): void
