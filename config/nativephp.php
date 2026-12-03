@@ -187,6 +187,7 @@ return [
      * Define your own scripts to run before and after the build process.
      */
     'prebuild' => [
+        'node scripts/configure-nsis-wizard.mjs',
         'npm run build',
         'php artisan view:cache',
     ],
